@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Periodize">
+<meta name="theme-color" content="#0a0a0a">
+<title>Periodize</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root {
+  --bg: #0a0a0a; --bg2: #141414; --bg3: #1e1e1e; --bg4: #2a2a2a;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
+  --text: #f0f0f0; --text2: #888; --text3: #444;
+  --blue: #4a9eff; --blue-dim: rgba(74,158,255,0.15);
+  --green: #3ecf8e; --green-dim: rgba(62,207,142,0.13);
+  --amber: #f59e0b; --amber-dim: rgba(245,158,11,0.13);
+  --red: #ef4444; --red-dim: rgba(239,68,68,0.13);
+  --purple: #a78bfa; --purple-dim: rgba(167,139,250,0.13);
+  --r: 14px; --rs: 8px;
+  --safe-top: env(safe-area-inset-top,0px);
+  --safe-bot: env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;font-size:16px}
+#app{display:flex;flex-direction:column;height:100%}
+
+/* Header */
+.hdr{padding:calc(var(--safe-top) + 12px) 18px 12px;background:rgba(10,10,10,0.95);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hdr-left{display:flex;flex-direction:column}
+.hdr-title{font-size:19px;font-weight:700;letter-spacing:-0.4px}
+.hdr-sub{font-size:12px;color:var(--text2);margin-top:1px}
+.hdr-btn{padding:7px 14px;border-radius:var(--rs);font-size:13px;font-weight:600;cursor:pointer;border:none;white-space:nowrap}
+
+/* Scroll */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(72px + var(--safe-bot))}
+
+/* Nav */
+.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,10,10,0.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;padding-bottom:var(--safe-bot);z-index:100}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:9px 4px 7px;cursor:pointer;gap:3px}
+.nav-icon{font-size:20px}
+.nav-label{font-size:10px;color:var(--text2)}
+.nav-item.active .nav-label{color:var(--blue)}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.sec{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin:18px 0 8px}
+.sec:first-child{margin-top:0}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--bg3);border-radius:var(--rs);padding:11px 10px}
+.stat-v{font-size:21px;font-weight:700;letter-spacing:-.5px}
+.stat-l{font-size:11px;color:var(--text2);margin-top:2px}
+
+/* Workout card */
+.wo-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.wo-head{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer}
+.wo-head-left{flex:1;min-width:0}
+.wo-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wo-meta{font-size:12px;color:var(--text2);margin-top:2px}
+.wo-chevron{color:var(--text2);font-size:14px;transition:transform .2s;flex-shrink:0}
+.wo-body{border-top:1px solid var(--border);padding:12px 14px;display:none}
+.wo-body.open{display:block}
+
+/* Exercise rows */
+.ex-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border)}
+.ex-row:last-child{border-bottom:none}
+.ex-name{flex:1;font-size:14px;font-weight:500}
+.ex-detail{font-size:12px;color:var(--text2)}
+.ex-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:600;margin-left:6px}
+.badge-c{background:var(--blue-dim);color:var(--blue)}
+.badge-a{background:var(--bg4);color:var(--text2)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border-radius:var(--rs);font-size:14px;font-weight:600;cursor:pointer;border:none;width:100%;margin-top:8px}
+.btn:active{opacity:.75;transform:scale(.98)}
+.btn-primary{background:var(--blue);color:#000}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border2)}
+.btn-green{background:var(--green);color:#000}
+.btn-ghost{background:none;color:var(--text2);border:1px solid var(--border2)}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.btn-sm{padding:7px 12px;font-size:13px;width:auto;margin-top:0}
+
+/* Phase bar */
+.pbar{height:4px;border-radius:2px;display:flex;gap:2px;margin-bottom:14px;overflow:hidden}
+.pseg{height:100%;flex:1}
+
+/* Cycle week rows */
+.cw-head{display:grid;grid-template-columns:30px 1fr 48px 56px 36px;gap:0;padding:6px 0;border-bottom:1px solid var(--border2);margin-bottom:2px}
+.cw-head span{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase}
+.cw-row{display:grid;grid-template-columns:30px 1fr 48px 56px 36px;gap:0;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.cw-row:last-child{border-bottom:none}
+.cw-row.now{background:var(--blue-dim);border-radius:var(--rs);padding:8px 8px;margin:0 -8px;border-bottom:none}
+
+/* Log session */
+.log-set-row{display:grid;grid-template-columns:40px 1fr 1fr 36px;gap:8px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border)}
+.log-set-row:last-child{border-bottom:none}
+.set-lbl{font-size:13px;color:var(--text2);font-weight:500}
+.set-inp{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--rs);padding:8px 10px;font-size:15px;color:var(--text);width:100%;text-align:center;-webkit-appearance:none}
+.set-inp:focus{outline:none;border-color:var(--blue)}
+.chk{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border2);background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;flex-shrink:0;transition:all .15s}
+.chk.done{background:var(--green);border-color:var(--green);color:#000}
+
+/* Progress bar per exercise */
+.prog-bar{height:3px;background:var(--bg4);border-radius:2px;margin-top:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px;background:var(--blue);transition:width .4s}
+
+/* Log history */
+.log-entry{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)}
+.log-entry:last-child{border-bottom:none}
+.log-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);margin-top:5px;flex-shrink:0}
+.log-lift{font-size:14px;font-weight:500}
+.log-meta{font-size:12px;color:var(--text2);margin-top:2px}
+
+/* Empty */
+.empty{text-align:center;padding:40px 20px;color:var(--text2);font-size:14px;line-height:1.6}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;display:flex;flex-direction:column;justify-content:flex-end}
+.modal-sheet{background:var(--bg2);border-radius:20px 20px 0 0;padding:0 0 calc(var(--safe-bot) + 16px);max-height:90vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:var(--bg4);border-radius:2px;margin:12px auto 18px}
+.modal-title{font-size:17px;font-weight:700;padding:0 18px 14px}
+.modal-body{padding:0 18px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:13px;color:var(--text2);margin-bottom:5px;font-weight:500}
+.field input,.field select{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--rs);padding:11px 13px;font-size:15px;color:var(--text);-webkit-appearance:none}
+.field input:focus,.field select:focus{outline:none;border-color:var(--blue)}
+.field select option{background:var(--bg3)}
+
+/* Day picker */
+.day-picker{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:14px}
+.day-btn{padding:8px 2px;border-radius:var(--rs);border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;text-align:center}
+.day-btn.sel{background:var(--blue-dim);color:var(--blue);border-color:var(--blue)}
+
+/* Week day label */
+.wday-tag{display:inline-block;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600;background:var(--bg4);color:var(--text2)}
+
+/* Generate CTA */
+.gen-cta{background:linear-gradient(135deg,rgba(74,158,255,.15),rgba(62,207,142,.1));border:1px solid rgba(74,158,255,.25);border-radius:var(--r);padding:18px;text-align:center;margin-bottom:12px}
+.gen-cta h3{font-size:16px;font-weight:700;margin-bottom:6px}
+.gen-cta p{font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-left">
+      <div class="hdr-title" id="hdr-title">Periodize</div>
+      <div class="hdr-sub" id="hdr-sub"></div>
+    </div>
+    <div id="hdr-action"></div>
+  </div>
+  <div class="scroll" id="scroll"></div>
+  <nav class="nav">
+    <div class="nav-item active" id="nav-workouts" onclick="go('workouts')"><div class="nav-icon">📋</div><div class="nav-label">Mina pass</div></div>
+    <div class="nav-item" id="nav-cycle" onclick="go('cycle')"><div class="nav-icon">📈</div><div class="nav-label">Cykel</div></div>
+    <div class="nav-item" id="nav-session" onclick="go('session')"><div class="nav-icon">🏋️</div><div class="nav-label">Träna</div></div>
+    <div class="nav-item" id="nav-history" onclick="go('history')"><div class="nav-icon">📓</div><div class="nav-label">Historik</div></div>
+  </nav>
+</div>
+<div id="modal"></div>
+
+<script>
+// ─── Constants ────────────────────────────────────────────────────────────────
+const DAYS = ['Mån','Tis','Ons','Tor','Fre','Lör','Sön'];
+const PHASE_COLORS = {hyp:'#3ecf8e',strength:'#4a9eff',peak:'#f59e0b',deload:'#555',taper:'#a78bfa'};
+const PHASE_NAMES = {hyp:'Hypertrofi',strength:'Styrka',peak:'Peaking',deload:'Deload',taper:'Taper'};
+
+// ─── State ────────────────────────────────────────────────────────────────────
+function load(){
+  try{ const s=localStorage.getItem('pz3'); if(s) return JSON.parse(s); }catch(e){}
+  return { workouts:[], cycleGenerated:false, cycleStart:null, macro:[], log:[], nextId:1 };
+}
+const S = load();
+function save(){ try{ localStorage.setItem('pz3', JSON.stringify(S)); }catch(e){} }
+
+let page = 'workouts';
+
+// ─── Epley ────────────────────────────────────────────────────────────────────
+function e1rm(kg,r){ return r===1?kg:Math.round(kg*(1+r/30)); }
+function targetKg(oneRM, pct){ return Math.round(oneRM*pct/100/2.5)*2.5; }
+
+// ─── Macro generator ─────────────────────────────────────────────────────────
+// 16-week: 5wk hyp + deload + 4wk strength + deload + 4wk peak + taper
+function buildMacro(){
+  const phases=[
+    {type:'hyp',weeks:5},{type:'deload',weeks:1},
+    {type:'strength',weeks:4},{type:'deload',weeks:1},
+    {type:'peak',weeks:4},{type:'taper',weeks:1}
+  ];
+  const weeks=[];
+  let wn=1;
+  phases.forEach(ph=>{
+    for(let i=0;i<ph.weeks;i++){
+      const wi=i+1;
+      let sets,pct,rir,repRange;
+      if(ph.type==='hyp'){
+        sets=Math.min(10+(wi-1)*2,20); pct=Math.round(65+(wi-1)*2.5); rir=Math.max(1,4-wi); repRange='8–10';
+      } else if(ph.type==='strength'){
+        sets=Math.min(Math.round(8+(wi-1)*1.5),14); pct=Math.round(77+(wi-1)*2.5); rir=Math.max(1,3-wi); repRange='3–5';
+      } else if(ph.type==='peak'){
+        sets=Math.max(4,8-wi); pct=Math.min(Math.round(87+(wi-1)*2),95); rir=Math.max(0,2-wi); repRange='1–3';
+      } else if(ph.type==='deload'){
+        sets=4; pct=60; rir=4; repRange='5';
+      } else {
+        sets=2; pct=50; rir=5; repRange='1–2';
+      }
+      weeks.push({weekNum:wn,phaseType:ph.type,sets,pct,rir,repRange});
+      wn++;
+    }
+  });
+  return weeks;
+}
+
+function currentWeekIdx(){
+  if(!S.cycleStart) return 0;
+  const days = Math.floor((Date.now()-new Date(S.cycleStart))/(86400000));
+  return Math.min(Math.floor(days/7), S.macro.length-1);
+}
+
+// Per-exercise sets: compound gets more, accessories get fewer
+function exSets(ex, totalSets){
+  if(ex.type==='compound') return Math.max(3, Math.round(totalSets*0.55/2));
+  return Math.max(2, Math.round(totalSets*0.35/3));
+}
+
+// ─── Navigation ───────────────────────────────────────────────────────────────
+function go(p){
+  page=p;
+  ['workouts','cycle','session','history'].forEach(x=>{
+    document.getElementById('nav-'+x).classList.toggle('active',x===p);
+  });
+  render();
+}
+
+function render(){
+  const area=document.getElementById('scroll');
+  const headers={workouts:'Mina pass',cycle:'Cykel',session:'Träna idag',history:'Historik'};
+  document.getElementById('hdr-title').textContent=headers[page];
+  document.getElementById('hdr-action').innerHTML='';
+
+  if(page==='workouts') renderWorkouts(area);
+  else if(page==='cycle') renderCycle(area);
+  else if(page==='session') renderSession(area);
+  else if(page==='history') renderHistory(area);
+}
+
+// ─── WORKOUTS PAGE ────────────────────────────────────────────────────────────
+function renderWorkouts(el){
+  const wos=S.workouts;
+  document.getElementById('hdr-sub').textContent=`${wos.length}/6 pass skapade`;
+  document.getElementById('hdr-action').innerHTML=
+    wos.length<6?`<button class="btn btn-primary btn-sm" onclick="openNewWorkout()">+ Nytt pass</button>`:'';
+
+  let html='';
+
+  // Show generate CTA when all 6 created and cycle not yet generated
+  if(wos.length===6 && !S.cycleGenerated){
+    html+=`<div class="gen-cta">
+      <h3>✅ Alla 6 pass skapade!</h3>
+      <p>Appen genererar nu en 16-veckors powerbuilding-cykel anpassad till dina lyft och vikter.</p>
+      <button class="btn btn-green" style="width:auto;padding:12px 28px" onclick="generateCycle()">Generera cykel →</button>
+    </div>`;
+  }
+
+  if(!wos.length){
+    html+=`<div class="empty">Inga pass skapade ännu.<br>Tryck "+ Nytt pass" ovan och lägg till dina 6 träningsdagar.</div>`;
+  } else {
+    wos.forEach((wo,i)=>{
+      const compCount=wo.exercises.filter(e=>e.type==='compound').length;
+      const accCount=wo.exercises.filter(e=>e.type==='accessory').length;
+      html+=`<div class="wo-card">
+        <div class="wo-head" onclick="toggleWo(${i})">
+          <div class="wo-head-left">
+            <div class="wo-name">${wo.name}</div>
+            <div class="wo-meta"><span class="wday-tag">${DAYS[wo.day]}</span> &nbsp;${wo.exercises.length} övningar · ${compCount} compound · ${accCount} acc</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openEditWorkout(${i})">Redigera</button>
+            <span class="wo-chevron" id="chev-${i}">›</span>
+          </div>
+        </div>
+        <div class="wo-body" id="wo-body-${i}">`;
+
+      if(!wo.exercises.length){
+        html+=`<div style="font-size:13px;color:var(--text2);padding:4px 0">Inga övningar tillagda.</div>`;
+      } else {
+        wo.exercises.forEach((ex,j)=>{
+          const rm=e1rm(ex.kg,ex.reps);
+          html+=`<div class="ex-row">
+            <div style="flex:1">
+              <div class="ex-name">${ex.name}<span class="ex-badge ${ex.type==='compound'?'badge-c':'badge-a'}">${ex.type==='compound'?'Compound':'Acc'}</span></div>
+              <div class="ex-detail">${ex.kg}kg × ${ex.reps}r &nbsp;·&nbsp; ~${rm}kg 1RM</div>
+            </div>
+            <button onclick="deleteExercise(${i},${j})" style="background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px">×</button>
+          </div>`;
+        });
+      }
+      html+=`<button class="btn btn-ghost" style="margin-top:10px" onclick="openAddExercise(${i})">+ Lägg till övning</button>
+        </div>
+      </div>`;
+    });
+  }
+
+  if(S.cycleGenerated){
+    html+=`<div style="margin-top:4px"><button class="btn btn-ghost" onclick="if(confirm('Återställ cykel och börja om?')){S.cycleGenerated=false;S.macro=[];S.cycleStart=null;save();render()}">↺ Återställ cykel</button></div>`;
+  }
+
+  el.innerHTML=html;
+}
+
+function toggleWo(i){
+  const body=document.getElementById('wo-body-'+i);
+  const chev=document.getElementById('chev-'+i);
+  const open=body.classList.toggle('open');
+  chev.style.transform=open?'rotate(90deg)':'';
+}
+
+// ─── CYCLE PAGE ───────────────────────────────────────────────────────────────
+function renderCycle(el){
+  if(!S.cycleGenerated){
+    el.innerHTML=`<div class="empty">Ingen cykel genererad ännu.<br>Gå till <b>Mina pass</b> och skapa dina 6 pass, sedan generera cykeln.</div>`;
+    document.getElementById('hdr-sub').textContent='';
+    return;
+  }
+
+  const macro=S.macro;
+  const ci=currentWeekIdx();
+  const cw=macro[ci];
+  document.getElementById('hdr-sub').textContent=`Vecka ${ci+1}/${macro.length} · ${PHASE_NAMES[cw.phaseType]}`;
+
+  // Phase bar
+  let bar=`<div class="pbar">`;
+  macro.forEach((w,i)=>bar+=`<div class="pseg" style="background:${PHASE_COLORS[w.phaseType]};opacity:${i===ci?1:.45}"></div>`);
+  bar+=`</div>`;
+
+  let html=`<div class="stats">
+    <div class="stat"><div class="stat-v" style="color:var(--blue)">${cw.pct}%</div><div class="stat-l">Intensitet</div></div>
+    <div class="stat"><div class="stat-v">V${ci+1}</div><div class="stat-l">Aktuell vecka</div></div>
+    <div class="stat"><div class="stat-v">RIR ${cw.rir}</div><div class="stat-l">Marginal</div></div>
+  </div>${bar}`;
+
+  // Workouts this week collapsed
+  html+=`<div class="sec">Veckans pass</div>`;
+  S.workouts.forEach((wo,wi)=>{
+    const logsThisWeek = S.log.filter(l=>l.weekIdx===ci && l.workoutIdx===wi);
+    const done = logsThisWeek.length > 0;
+    html+=`<div class="wo-card">
+      <div class="wo-head" onclick="toggleCycleWo(${wi})">
+        <div class="wo-head-left">
+          <div class="wo-name">${wo.name} ${done?'<span style="color:var(--green);font-size:12px">✓ Loggad</span>':''}</div>
+          <div class="wo-meta"><span class="wday-tag">${DAYS[wo.day]}</span> &nbsp;${wo.exercises.length} övningar · ${cw.repRange} reps @ ${cw.pct}%</div>
+        </div>
+        <span class="wo-chevron" id="cwchev-${wi}">›</span>
+      </div>
+      <div class="wo-body" id="cw-body-${wi}">`;
+
+    wo.exercises.forEach(ex=>{
+      const rm=e1rm(ex.kg,ex.reps);
+      const tkg=targetKg(rm,cw.pct);
+      const sets=exSets(ex,cw.sets);
+      // Find last log for this exercise
+      const prevLogs=S.log.filter(l=>l.exName===ex.name).slice(-3);
+      const best=prevLogs.length?Math.max(...prevLogs.map(l=>l.kg)):null;
+      html+=`<div style="padding:10px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <div>
+            <span style="font-size:14px;font-weight:600">${ex.name}</span>
+            <span class="ex-badge ${ex.type==='compound'?'badge-c':'badge-a'}">${ex.type==='compound'?'Compound':'Acc'}</span>
+          </div>
+          <div style="font-size:18px;font-weight:700;color:var(--blue)">${tkg}kg</div>
+        </div>
+        <div style="font-size:12px;color:var(--text2)">${sets} set · ${cw.repRange} reps · RIR ${cw.rir}${best?` · Senaste bästa: <span style="color:var(--green)">${best}kg</span>`:''}</div>
+        ${best?`<div class="prog-bar"><div class="prog-fill" style="width:${Math.min(100,Math.round(tkg/best*100))}%"></div></div>`:''}
+      </div>`;
+    });
+    html+=`<button class="btn btn-primary" style="margin-top:10px" onclick="startSession(${wi})">Logga detta pass →</button>
+      </div>
+    </div>`;
+  });
+
+  // Full macro table
+  html+=`<div class="sec">Alla veckor</div><div class="card" style="padding:10px 12px">`;
+  html+=`<div class="cw-head"><span>V</span><span>Fas</span><span>Set</span><span>Intens.</span><span>RIR</span></div>`;
+  macro.forEach((w,i)=>{
+    const now=i===ci;
+    html+=`<div class="cw-row ${now?'now':''}">
+      <span style="font-size:12px;color:${now?'var(--blue)':'var(--text2)'};font-weight:${now?700:400}">${w.weekNum}</span>
+      <span><span style="display:inline-block;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:600;background:${PHASE_COLORS[w.phaseType]}22;color:${PHASE_COLORS[w.phaseType]}">${PHASE_NAMES[w.phaseType]}</span></span>
+      <span>${w.sets}</span>
+      <span style="font-size:12px">${w.pct}%</span>
+      <span style="color:${w.rir<=1?'var(--amber)':'var(--text2)'}">${w.rir}${w.phaseType==='deload'?'+':''}</span>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  el.innerHTML=html;
+}
+
+function toggleCycleWo(i){
+  const body=document.getElementById('cw-body-'+i);
+  const chev=document.getElementById('cwchev-'+i);
+  if(!body) return;
+  const open=body.classList.toggle('open');
+  chev.style.transform=open?'rotate(90deg)':'';
+}
+
+// ─── SESSION PAGE ─────────────────────────────────────────────────────────────
+let activeSession = null; // {workoutIdx, weekIdx}
+
+function startSession(woIdx){
+  activeSession={workoutIdx:woIdx, weekIdx:currentWeekIdx()};
+  go('session');
+}
+
+function renderSession(el){
+  if(!S.cycleGenerated){
+    el.innerHTML=`<div class="empty">Generera en cykel först under <b>Mina pass</b>.</div>`;
+    document.getElementById('hdr-sub').textContent='';
+    return;
+  }
+
+  const ci=currentWeekIdx();
+  const cw=S.macro[ci];
+
+  // If no active session, pick today's workout by day of week
+  if(!activeSession){
+    const dow=new Date().getDay();
+    const todayIdx=dow===0?6:dow-1;
+    const match=S.workouts.findIndex(w=>w.day===todayIdx);
+    activeSession={workoutIdx:match>=0?match:0, weekIdx:ci};
+  }
+
+  const {workoutIdx,weekIdx}=activeSession;
+  const wo=S.workouts[workoutIdx];
+  if(!wo){
+    el.innerHTML=`<div class="empty">Välj ett pass att logga från <b>Cykel</b>-fliken.</div>`;
+    return;
+  }
+
+  const sw=S.macro[weekIdx];
+  document.getElementById('hdr-sub').textContent=`${PHASE_NAMES[sw.phaseType]} · V${weekIdx+1}`;
+
+  // Workout picker tabs
+  let tabs=`<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:12px;scrollbar-width:none">`;
+  S.workouts.forEach((w,i)=>{
+    const sel=i===workoutIdx;
+    tabs+=`<button onclick="activeSession={workoutIdx:${i},weekIdx:${weekIdx}};render()" style="flex-shrink:0;padding:7px 13px;border-radius:var(--rs);border:1px solid ${sel?'var(--blue)':'var(--border2)'};background:${sel?'var(--blue-dim)':'var(--bg3)'};color:${sel?'var(--blue)':'var(--text2)'};font-size:13px;font-weight:600;cursor:pointer">${w.name}</button>`;
+  });
+  tabs+=`</div>`;
+
+  let html=tabs;
+
+  wo.exercises.forEach((ex,ei)=>{
+    const rm=e1rm(ex.kg,ex.reps);
+    const tkg=targetKg(rm,sw.pct);
+    const sets=exSets(ex,sw.sets);
+    const prevLogs=S.log.filter(l=>l.exName===ex.name).slice(-1);
+    const prevBest=prevLogs.length?prevLogs[0].kg:null;
+
+    html+=`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:10px;overflow:hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-size:15px;font-weight:600">${ex.name}<span class="ex-badge ${ex.type==='compound'?'badge-c':'badge-a'}">${ex.type==='compound'?'C':'A'}</span></div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px">${sets} set · ${sw.repRange} reps · RIR ${sw.rir}${prevBest?` · Senast: ${prevBest}kg`:''}</div>
+        </div>
+        <div style="font-size:22px;font-weight:700;color:var(--blue)">${tkg}kg</div>
+      </div>`;
+
+    for(let s=1;s<=sets;s++){
+      const logKey=`${weekIdx}_${workoutIdx}_${ei}_s${s}`;
+      const existing=S.log.find(l=>l.key===logKey);
+      const isDone=!!existing;
+      html+=`<div class="log-set-row">
+        <div class="set-lbl">Set ${s}</div>
+        <input class="set-inp" type="number" id="kg_${logKey}" value="${existing?existing.kg:tkg}" inputmode="decimal" ${isDone?'style="opacity:.5"':''}>
+        <input class="set-inp" type="number" id="rp_${logKey}" value="${existing?existing.reps:sw.repRange.split('–')[0]}" inputmode="numeric" ${isDone?'style="opacity:.5"':''}>
+        <div class="chk ${isDone?'done':''}" id="chk_${logKey}" onclick="toggleLog('${logKey}',${workoutIdx},${weekIdx},${ei},'${ex.name}')">${isDone?'✓':''}</div>
+      </div>`;
+    }
+    html+=`</div>`;
+  });
+
+  html+=`<button class="btn btn-green" onclick="logAllSets(${workoutIdx},${weekIdx})">Logga alla set ✓</button>`;
+  el.innerHTML=html;
+}
+
+function toggleLog(key,woIdx,wkIdx,exIdx,exName){
+  const kg=parseFloat(document.getElementById('kg_'+key)?.value)||0;
+  const reps=parseInt(document.getElementById('rp_'+key)?.value)||0;
+  const idx=S.log.findIndex(l=>l.key===key);
+  if(idx>-1){ S.log.splice(idx,1); }
+  else { S.log.push({key,kg,reps,workoutIdx:woIdx,weekIdx:wkIdx,exIdx,exName,date:new Date().toISOString().slice(0,10)}); }
+  save();
+  const isDone=S.log.some(l=>l.key===key);
+  const btn=document.getElementById('chk_'+key);
+  if(btn){btn.className='chk'+(isDone?' done':'');btn.textContent=isDone?'✓':'';}
+  ['kg_','rp_'].forEach(p=>{const el=document.getElementById(p+key);if(el)el.style.opacity=isDone?'.5':'1';});
+}
+
+function logAllSets(woIdx,wkIdx){
+  document.querySelectorAll('.chk:not(.done)').forEach(btn=>{
+    const key=btn.id.replace('chk_','');
+    const parts=key.split('_');
+    toggleLog(key,woIdx,wkIdx,parseInt(parts[2]),'');
+  });
+  document.getElementById('hdr-sub').textContent='Pass loggat ✓';
+}
+
+// ─── HISTORY PAGE ─────────────────────────────────────────────────────────────
+function renderHistory(el){
+  document.getElementById('hdr-sub').textContent=`${S.log.length} loggade set`;
+  if(!S.log.length){
+    el.innerHTML=`<div class="empty">Ingen historik ännu.<br>Börja träna och logga dina set!</div>`;
+    return;
+  }
+
+  const totalVol=S.log.reduce((s,e)=>s+e.kg*e.reps,0);
+  const days=new Set(S.log.map(e=>e.date)).size;
+
+  let html=`<div class="stats">
+    <div class="stat"><div class="stat-v">${S.log.length}</div><div class="stat-l">Set totalt</div></div>
+    <div class="stat"><div class="stat-v">${days}</div><div class="stat-l">Pass</div></div>
+    <div class="stat"><div class="stat-v">${Math.round(totalVol/1000)}k</div><div class="stat-l">Volym kg</div></div>
+  </div>`;
+
+  // Per exercise bests
+  const exNames=[...new Set(S.log.map(l=>l.exName))].filter(Boolean);
+  if(exNames.length){
+    html+=`<div class="sec">Personliga rekord</div><div class="card">`;
+    exNames.forEach(name=>{
+      const logs=S.log.filter(l=>l.exName===name);
+      const best=Math.max(...logs.map(l=>l.kg));
+      const bestReps=logs.find(l=>l.kg===best)?.reps||0;
+      html+=`<div class="ex-row">
+        <div class="ex-name">${name}</div>
+        <div style="font-size:14px;font-weight:700;color:var(--amber)">${best}kg × ${bestReps}</div>
+      </div>`;
+    });
+    html+=`</div>`;
+  }
+
+  // Log grouped by date
+  const grouped={};
+  [...S.log].reverse().forEach(e=>{
+    if(!grouped[e.date])grouped[e.date]=[];
+    grouped[e.date].push(e);
+  });
+
+  html+=`<div class="sec">Logg</div>`;
+  Object.entries(grouped).forEach(([date,entries])=>{
+    const d=new Date(date);
+    const label=d.toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'short'});
+    const wkIdx=entries[0]?.weekIdx??0;
+    const ph=S.macro[wkIdx]?.phaseType||'';
+    html+=`<div class="sec" style="margin-top:14px">${label}</div><div class="card">`;
+    entries.forEach(e=>{
+      html+=`<div class="log-entry">
+        <div class="log-dot" style="background:${PHASE_COLORS[ph]||'var(--blue)'}"></div>
+        <div>
+          <div class="log-lift">${e.exName||'Övning'}</div>
+          <div class="log-meta">${e.kg}kg × ${e.reps} reps · V${(e.weekIdx||0)+1}</div>
+        </div>
+      </div>`;
+    });
+    html+=`</div>`;
+  });
+
+  el.innerHTML=html;
+}
+
+// ─── GENERATE CYCLE ───────────────────────────────────────────────────────────
+function generateCycle(){
+  S.macro=buildMacro();
+  S.cycleGenerated=true;
+  S.cycleStart=new Date().toISOString().slice(0,10);
+  save();
+  go('cycle');
+}
+
+// ─── MODALS ───────────────────────────────────────────────────────────────────
+function openNewWorkout(){
+  if(S.workouts.length>=6){ alert('Max 6 pass för en 6-dagssplit'); return; }
+  const usedDays=S.workouts.map(w=>w.day);
+  let dayPicker=`<div class="day-picker">`;
+  DAYS.forEach((d,i)=>{
+    const used=usedDays.includes(i);
+    dayPicker+=`<div class="day-btn ${used?'':''}${!used?'':'opacity:.4'}" id="dp-${i}" onclick="selectDay(${i})" style="${used?'opacity:.3;pointer-events:none':''}">${d}</div>`;
+  });
+  dayPicker+=`</div>`;
+
+  document.getElementById('modal').innerHTML=`
+    <div class="modal-bg" onclick="closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Nytt pass</div>
+        <div class="modal-body">
+          <div class="field"><label>Passnamn</label><input type="text" id="wo-name" placeholder="t.ex. Push A, Ben, Pull..."></div>
+          <div class="field"><label>Dag i veckan</label>${dayPicker}</div>
+          <input type="hidden" id="wo-day" value="">
+          <button class="btn btn-primary" onclick="saveNewWorkout()">Skapa pass</button>
+          <button class="btn btn-ghost" onclick="closeModal()">Avbryt</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function selectDay(i){
+  document.querySelectorAll('.day-btn').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('dp-'+i)?.classList.add('sel');
+  document.getElementById('wo-day').value=i;
+}
+
+function saveNewWorkout(){
+  const name=document.getElementById('wo-name').value.trim();
+  const day=document.getElementById('wo-day').value;
+  if(!name){ alert('Ange ett namn'); return; }
+  if(day===''){ alert('Välj en dag'); return; }
+  S.workouts.push({id:S.nextId++,name,day:parseInt(day),exercises:[]});
+  save(); closeModal(); render();
+}
+
+function openEditWorkout(idx){
+  const wo=S.workouts[idx];
+  document.getElementById('modal').innerHTML=`
+    <div class="modal-bg" onclick="closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Redigera pass</div>
+        <div class="modal-body">
+          <div class="field"><label>Passnamn</label><input type="text" id="ew-name" value="${wo.name}"></div>
+          <button class="btn btn-primary" onclick="saveEditWorkout(${idx})">Spara</button>
+          <button class="btn btn-danger" onclick="deleteWorkout(${idx})">Ta bort pass</button>
+          <button class="btn btn-ghost" onclick="closeModal()">Avbryt</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function saveEditWorkout(idx){
+  S.workouts[idx].name=document.getElementById('ew-name').value.trim()||S.workouts[idx].name;
+  save(); closeModal(); render();
+}
+
+function deleteWorkout(idx){
+  if(!confirm('Ta bort passet?')) return;
+  S.workouts.splice(idx,1);
+  S.cycleGenerated=false; S.macro=[]; S.cycleStart=null;
+  save(); closeModal(); render();
+}
+
+function openAddExercise(woIdx){
+  document.getElementById('modal').innerHTML=`
+    <div class="modal-bg" onclick="closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Lägg till övning</div>
+        <div class="modal-body">
+          <div class="field"><label>Övningsnamn</label><input type="text" id="ex-name" placeholder="t.ex. Squat, Benpress, Curl..."></div>
+          <div class="field"><label>Senaste toppsats (kg)</label><input type="number" id="ex-kg" placeholder="100" inputmode="decimal"></div>
+          <div class="field"><label>Reps i toppsatsen</label><input type="number" id="ex-reps" placeholder="3" inputmode="numeric"></div>
+          <div class="field"><label>Typ</label>
+            <select id="ex-type">
+              <option value="compound">Compound</option>
+              <option value="accessory">Accessoar</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="saveExercise(${woIdx})">Lägg till</button>
+          <button class="btn btn-ghost" onclick="closeModal()">Avbryt</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function saveExercise(woIdx){
+  const name=document.getElementById('ex-name').value.trim();
+  const kg=parseFloat(document.getElementById('ex-kg').value);
+  const reps=parseInt(document.getElementById('ex-reps').value);
+  const type=document.getElementById('ex-type').value;
+  if(!name||!kg||!reps){ alert('Fyll i alla fält'); return; }
+  S.workouts[woIdx].exercises.push({name,kg,reps,type});
+  save(); closeModal(); render();
+  // Re-open the workout body
+  setTimeout(()=>{ const b=document.getElementById('wo-body-'+woIdx); if(b){b.classList.add('open'); const c=document.getElementById('chev-'+woIdx); if(c)c.style.transform='rotate(90deg)';} },50);
+}
+
+function deleteExercise(woIdx,exIdx){
+  S.workouts[woIdx].exercises.splice(exIdx,1);
+  save(); render();
+}
+
+function closeModal(){ document.getElementById('modal').innerHTML=''; }
+
+// ─── Service worker ───────────────────────────────────────────────────────────
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
